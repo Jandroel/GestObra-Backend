@@ -1,0 +1,3 @@
+-- Demo users are created by DemoDataSeeder in dev/demo profiles.
+-- This keeps the demo password hashed with BCrypt at runtime and avoids storing
+-- a fixed password hash in the migration history.

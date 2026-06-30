@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gestobra-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-gestobra_db}
+      POSTGRES_USER: ${DB_USER:-gestobra_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - gestobra_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-gestobra_user} -d ${DB_NAME:-gestobra_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: .
+    container_name: gestobra-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-gestobra_db}
+      DB_USER: ${DB_USER:-gestobra_user}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me}
+      JWT_SECRET: ${JWT_SECRET:-change_this_demo_secret_before_production_use_at_least_64_chars}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
+      JWT_REFRESH_EXPIRATION_DAYS: ${JWT_REFRESH_EXPIRATION_DAYS:-7}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+      FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/app/data/evidences}
+      EVIDENCE_MAX_SIZE_BYTES: ${EVIDENCE_MAX_SIZE_BYTES:-8388608}
+    ports:
+      - "8080:8080"
+    volumes:
+      - gestobra_evidence_data:/app/data/evidences
+
+volumes:
+  gestobra_postgres_data:
+  gestobra_evidence_data:
